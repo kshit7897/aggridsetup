@@ -4,7 +4,9 @@ import "./stockfilter.scss";
 import StockGrid from "./StockGrid";
 import StockBucket from "./StockBucket";
 
-import { Paper, Tab, Tabs } from "@mui/material";
+import {  IconButton, Paper, Tab, Tabs } from "@mui/material";
+import FilterListAltIcon from "@mui/icons-material/FilterListAlt";
+import AutorenewOutlinedIcon from "@mui/icons-material/AutorenewOutlined";
 
 const StockFilter = () => {
   const [pageState, setPageState] = useState({
@@ -27,10 +29,10 @@ const StockFilter = () => {
   const [filterValues, setFilterValues] = useState<Record<string, string[]>>(
     {}
   );
-  const [selectedValues, setSelectedValues]=useState<any>([])
+  const [selectedValues, setSelectedValues] = useState<any>([]);
 
   const token =
-    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX25hbWUiOiJBRE1JTiIsInVzZXJfc2VxIjoiMSIsImNvbXBfc2VxIjoiMSIsInJvbGUiOiJBRE1JTiIsImVtcF9zZXEiOiI3MTg3IiwiZW1wX25hbWUiOiJBTkFORCBNQU5PSkJIQUkgQUNIQVJZQSIsImVtcF9zaG9ydF9uYW1lIjoiQU1BMDAiLCJkZXB0X3NlcSI6IjcxNzAiLCJkZXB0X25hbWUiOiJBQ0NPVU5UUyIsImRlc2lnbmF0aW9uIjoiSFIiLCJmcm9tX2RhdGUiOiIwMDAxLTAxLTAxIiwidG9fZGF0ZSI6IjAwMDEtMDEtMDEiLCJ3b3JrX3JvbGUiOiIiLCJhbGxvd19jb25maXJtIjoiRmFsc2UiLCJleHAiOjE3Njc2OTU0NTAsImlzcyI6IkRYTE9uZSIsImF1ZCI6IkRYTE9uZVVzZXJzIn0.tGgoIbB-Dcy0ziGtuvJxSY5E9N1m41hnm0uVEdQQNN8";
+    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX25hbWUiOiJBRE1JTiIsInVzZXJfc2VxIjoiMSIsImNvbXBfc2VxIjoiMSIsInJvbGUiOiJBRE1JTiIsImVtcF9zZXEiOiI3MTg3IiwiZW1wX25hbWUiOiJBTkFORCBNQU5PSkJIQUkgQUNIQVJZQSIsImVtcF9zaG9ydF9uYW1lIjoiQU1BMDAiLCJkZXB0X3NlcSI6IjcxNzAiLCJkZXB0X25hbWUiOiJBQ0NPVU5UUyIsImRlc2lnbmF0aW9uIjoiSFIiLCJmcm9tX2RhdGUiOiIwMDAxLTAxLTAxIiwidG9fZGF0ZSI6IjAwMDEtMDEtMDEiLCJ3b3JrX3JvbGUiOiIiLCJhbGxvd19jb25maXJtIjoiRmFsc2UiLCJleHAiOjE3Njc4NDgyMDIsImlzcyI6IkRYTE9uZSIsImF1ZCI6IkRYTE9uZVVzZXJzIn0.o1XrGLRbn9dsj668piWPTwaTlOsU-0BmPOYGR6tEPpM";
   const API_BASE = "http://service.dxl.one/api/v1";
 
   const fetchData = async (url: string) => {
@@ -78,6 +80,8 @@ const StockFilter = () => {
   }, []);
 
   const handleTabChange = (event: React.ChangeEvent<{}>, newValue: number) => {
+    console.log(event);
+    
     setSelectedTab(newValue);
   };
 
@@ -93,6 +97,8 @@ const StockFilter = () => {
     // Helper function to get display text for an item
     const getItemDisplay = (item: any, key: string): string => {
       // For static string arrays (size, loc, stages)
+      console.log(key);
+      
       if (typeof item === "string") {
         return item;
       }
@@ -158,7 +164,7 @@ const StockFilter = () => {
         items: colorData || [],
       },
       {
-        key: "clarity",
+        key: "purity",
         title: "Clarity",
         items: purityData || [],
       },
@@ -239,6 +245,10 @@ const StockFilter = () => {
     const cutPolSymFlsLab = columns.slice(cutIdx, labIdx + 1);
     // All columns after Lab
     const afterLab = columns.slice(labIdx + 1);
+
+    const handleRemoveFilter = () => {
+      setFilterValues({});
+    };
 
     return (
       <div className="filter-panel-root">
@@ -359,22 +369,35 @@ const StockFilter = () => {
               </div>
             </div>
           ))}
+          <div>
+            <div>
+              <IconButton onClick={handleRemoveFilter}>
+                <FilterListAltIcon />
+              </IconButton>
+              <IconButton onClick={handleRefresh}>
+                <AutorenewOutlinedIcon />
+              </IconButton>
+            </div>
+          </div>
         </div>
       </div>
     );
   };
 
-  const handleChildChange = ( array: any) => {
+  const handleChildChange = (array: any) => {
     setPageState((prev) => ({
       ...prev,
       values: {
         ...prev.values,
-        'stock_bucket' : array,
+        stock_bucket: array,
       },
     }));
-    setSelectedValues(array)
+    setSelectedValues(array);
   };
 
+  const handleRefresh = () => {
+    window.location.reload();
+  }
 
 
   console.log(pageState, "all data pageState");
@@ -442,6 +465,7 @@ const StockFilter = () => {
                 <StockGrid
                   filters={filterValues}
                   passProps={handleChildChange}
+                  selectedValues={selectedValues}
                 />
               </div>
 

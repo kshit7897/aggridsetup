@@ -13,6 +13,7 @@ import "ag-grid-community/styles/ag-grid.css";
 import "ag-grid-community/styles/ag-theme-alpine.css";
 
 import PasteBoundary from "../PasteListener";
+import dayjs from "dayjs";
 
 const PAGE_SIZE = 20;
 
@@ -25,20 +26,21 @@ const rowSelection: RowSelectionOptions = {
 const usePastedValues = () => {
   const pastedValuesRef = useRef<string | null>(null);
   const [pastedValuesTrigger, setPastedValuesTrigger] = useState(0);
-  
+
   const setPastedValues = (value: string | null) => {
     pastedValuesRef.current = value;
     setPastedValuesTrigger((prev) => prev + 1);
   };
-  
+
   const getPastedValues = () => pastedValuesRef.current;
-  
+
   return { getPastedValues, setPastedValues, pastedValuesTrigger };
 };
 
-const StockGrid = ({ filters, passProps }: any) => {
+const StockGrid = ({ filters, passProps, selectedValues }: any) => {
   //PASTED FLAG STATE
   const isPasteFilterRef = useRef(false);
+  const isFilterChangeRef = useRef(false);
 
   const [gridData, setGridData] = useState<{ [key: number]: any[] }>({});
   const [gridApi, setGridApi] = useState<any>(null);
@@ -48,10 +50,11 @@ const StockGrid = ({ filters, passProps }: any) => {
 
   //AUTH TOKEN
   const token =
-    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX25hbWUiOiJBRE1JTiIsInVzZXJfc2VxIjoiMSIsImNvbXBfc2VxIjoiMSIsInJvbGUiOiJBRE1JTiIsImVtcF9zZXEiOiI3MTg3IiwiZW1wX25hbWUiOiJBTkFORCBNQU5PSkJIQUkgQUNIQVJZQSIsImVtcF9zaG9ydF9uYW1lIjoiQU1BMDAiLCJkZXB0X3NlcSI6IjcxNzAiLCJkZXB0X25hbWUiOiJBQ0NPVU5UUyIsImRlc2lnbmF0aW9uIjoiSFIiLCJmcm9tX2RhdGUiOiIwMDAxLTAxLTAxIiwidG9fZGF0ZSI6IjAwMDEtMDEtMDEiLCJ3b3JrX3JvbGUiOiIiLCJhbGxvd19jb25maXJtIjoiRmFsc2UiLCJleHAiOjE3Njc2OTU0NTAsImlzcyI6IkRYTE9uZSIsImF1ZCI6IkRYTE9uZVVzZXJzIn0.tGgoIbB-Dcy0ziGtuvJxSY5E9N1m41hnm0uVEdQQNN8";
+    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX25hbWUiOiJBRE1JTiIsInVzZXJfc2VxIjoiMSIsImNvbXBfc2VxIjoiMSIsInJvbGUiOiJBRE1JTiIsImVtcF9zZXEiOiI3MTg3IiwiZW1wX25hbWUiOiJBTkFORCBNQU5PSkJIQUkgQUNIQVJZQSIsImVtcF9zaG9ydF9uYW1lIjoiQU1BMDAiLCJkZXB0X3NlcSI6IjcxNzAiLCJkZXB0X25hbWUiOiJBQ0NPVU5UUyIsImRlc2lnbmF0aW9uIjoiSFIiLCJmcm9tX2RhdGUiOiIwMDAxLTAxLTAxIiwidG9fZGF0ZSI6IjAwMDEtMDEtMDEiLCJ3b3JrX3JvbGUiOiIiLCJhbGxvd19jb25maXJtIjoiRmFsc2UiLCJleHAiOjE3Njc4NDgyMDIsImlzcyI6IkRYTE9uZSIsImF1ZCI6IkRYTE9uZVVzZXJzIn0.o1XrGLRbn9dsj668piWPTwaTlOsU-0BmPOYGR6tEPpM";
 
   // Function to format filters for API
   const formatFiltersForAPI = useCallback((filters: any) => {
+    debugger;
     const conditions: string[] = [];
 
     Object.keys(filters).forEach((key) => {
@@ -86,21 +89,910 @@ const StockGrid = ({ filters, passProps }: any) => {
   }, []);
 
   // 1. Column Definitions
+  // const columnDefs = useMemo<ColDef[]>(
+  //   () => 
+  //     [
+  //     { headerName: "Shape", width: 80, field: "shape.name" },
+  //     { headerName: "Packet No", width: 90, field: "vpacket_no" },
+  //     { headerName: "Color", width: 60, field: "color.name" },
+  //     { headerName: "Polish", width: 60, field: "polish.name" },
+  //     { headerName: "Lab", width: 60, field: "lab" },
+  //   ]
+  //   ,
+  //   []
+  // );
   const columnDefs = useMemo<ColDef[]>(
-    () => [
-      { headerName: "Shape", width: 80, field: "shape.name" },
-      { headerName: "Packet No", width: 90, field: "vpacket_no" },
-      { headerName: "Color", width: 60, field: "color.name" },
-      { headerName: "Polish", width: 60, field: "polish.name" },
-      { headerName: "Lab", width: 60, field: "lab" },
-    ],
+    () => 
+      [
+  {
+    headerName: 'Stage',
+    field: 'deal_stage',
+    width: 60,
+    headerClass: 'center-header',
+    cellClass: 'center-cell',
+    sortable: false,
+    filter: false,
+    editable: false
+  },
+  {
+    headerName: 'Int. Stage',
+    field: 'deal_int_stage',
+    width: 80,
+    headerClass: 'center-header',
+    cellClass: 'center-cell',
+    sortable: false,
+    filter: false,
+    editable: false
+  },
+  {
+    headerName: 'Loc.',
+    field: 'location',
+    width: 50,
+    headerClass: 'center-header',
+    cellClass: 'center-cell',
+    sortable: false,
+    filter: false,
+    editable: false
+  },
+  {
+    headerName: 'Type2 Cert',
+    field: 'TYPE2_CERT',
+    width: 90,
+    headerClass: 'center-header',
+    cellClass: 'center-cell',
+    sortable: false,
+    filter: false,
+    editable: false
+  },
+  {
+    headerName: 'Packet No',
+    field: 'vpacket_no',
+    width: 90,
+    headerClass: 'center-header',
+    cellClass: 'center-cell',
+    sortable: false,
+    filter: false,
+    editable: false
+  },
+  {
+    headerName: 'Name',
+    field: 'name',
+    width: 100,
+    cellClass: 'left-cell',
+    sortable: false,
+    filter: false,
+    editable: false
+  },
+  {
+    headerName: 'Seller Name',
+    field: 'seller_name',
+    width: 100,
+    headerClass: 'center-header',
+    cellClass: 'center-cell',
+    sortable: false,
+    filter: false,
+    editable: false
+  },
+  {
+    headerName: 'DNA',
+    field: 'dna',
+    width: 50,
+    headerClass: 'center-header',
+    cellClass: 'center-cell',
+    sortable: false,
+    filter: false,
+    editable: false
+  },
+  {
+    headerName: 'IMG',
+    field: 'image_link',
+    width: 50,
+    headerClass: 'center-header',
+    cellClass: 'center-cell',
+    sortable: false,
+    filter: false,
+    editable: false
+  },
+  {
+    headerName: 'VID',
+    field: 'video_link',
+    width: 50,
+    headerClass: 'center-header',
+    cellClass: 'center-cell',
+    sortable: false,
+    filter: false,
+    editable: false
+  },
+  {
+    headerName: 'Size',
+    field: 'pointer_name',
+    width: 60,
+    headerClass: 'center-header',
+    cellClass: 'center-cell',
+    sortable: false,
+    filter: false,
+    editable: false
+  },
+  {
+    headerName: 'Pair No',
+    field: 'pair_no',
+    width: 70,
+    headerClass: 'center-header',
+    cellClass: 'center-cell',
+    sortable: false,
+    filter: false,
+    editable: false
+  },
+  {
+    headerName: 'Lab',
+    field: 'lab',
+    width: 50,
+    headerClass: 'center-header',
+    cellClass: 'center-cell',
+    sortable: false,
+    filter: false,
+    editable: false
+  },
+  {
+    headerName: 'Report No',
+    field: 'report_no',
+    width: 100,
+    headerClass: 'center-header',
+    cellClass: 'center-cell',
+    sortable: false,
+    filter: false,
+    editable: false
+  },
+  {
+    headerName: 'Shape',
+    field: 'shape.name',
+    width: 70,
+    headerClass: 'center-header',
+    cellClass: 'center-cell',
+    sortable: false,
+    filter: false,
+    editable: false
+  },
+  {
+    headerName: 'Wgt',
+    field: 'wgt',
+    width: 50,
+    headerClass: 'center-header',
+    cellClass: 'right-cell',
+    sortable: false,
+    filter: false,
+    editable: false,
+    valueFormatter: (params) => {
+      return params.value ? Number(params.value).toFixed(3) : '';
+    }
+  },
+  {
+    headerName: 'Col',
+    field: 'color.name',
+    width: 70,
+    headerClass: 'center-header',
+    cellClass: 'center-cell',
+    sortable: false,
+    filter: false,
+    editable: false
+  },
+  {
+    headerName: 'Clarity',
+    field: 'purity.name',
+    width: 70,
+    headerClass: 'center-header',
+    cellClass: 'center-cell',
+    sortable: false,
+    filter: false,
+    editable: false
+  },
+  {
+    headerName: 'Cut',
+    field: 'cut.name',
+    width: 50,
+    headerClass: 'center-header',
+    cellClass: 'center-cell',
+    sortable: false,
+    filter: false,
+    editable: false
+  },
+  {
+    headerName: 'Pol',
+    field: 'polish.name',
+    width: 50,
+    headerClass: 'center-header',
+    cellClass: 'center-cell',
+    sortable: false,
+    filter: false,
+    editable: false
+  },
+  {
+    headerName: 'Sym',
+    field: 'symm.name',
+    width: 50,
+    headerClass: 'center-header',
+    cellClass: 'center-cell',
+    sortable: false,
+    filter: false,
+    editable: false
+  },
+  {
+    headerName: 'Fls',
+    field: 'fls.name',
+    width: 50,
+    headerClass: 'center-header',
+    cellClass: 'center-cell',
+    sortable: false,
+    filter: false,
+    editable: false
+  },
+  {
+    headerName: 'Rap.($)',
+    field: 'rate',
+    width: 70,
+    headerClass: 'center-header',
+    cellClass: 'center-cell',
+    sortable: false,
+    filter: false,
+    editable: false,
+    valueFormatter: (params) => {
+      return params.value ? Number(params.value).toLocaleString('en-US', {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 0
+      }) : '';
+    }
+  },
+  {
+    headerName: 'Cost Disc %',
+    field: 'cost_disc_per',
+    width: 100,
+    headerClass: 'center-header',
+    cellClass: 'right-cell',
+    sortable: false,
+    filter: false,
+    editable: false,
+    valueFormatter: (params) => {
+      return params.value ? Number(params.value).toFixed(2) : '';
+    }
+  },
+  {
+    headerName: 'Rate',
+    field: 'cost_rate',
+    width: 70,
+    headerClass: 'center-header',
+    cellClass: 'right-cell',
+    sortable: false,
+    filter: false,
+    editable: false,
+    valueFormatter: (params) => {
+      return params.value ? Number(params.value).toFixed(2) : '';
+    }
+  },
+  {
+    headerName: 'Value',
+    field: 'cost_value',
+    width: 70,
+    headerClass: 'center-header',
+    cellClass: 'right-cell',
+    sortable: false,
+    filter: false,
+    editable: false,
+    valueFormatter: (params) => {
+      return params.value ? Number(params.value).toFixed(2) : '';
+    }
+  },
+  {
+    headerName: 'Asking',
+    field: 'our_disc_per',
+    width: 70,
+    headerClass: 'center-header',
+    cellClass: 'right-cell',
+    sortable: false,
+    filter: false,
+    editable: false,
+    valueFormatter: (params) => {
+      return params.value ? Number(params.value).toFixed(3) : '';
+    }
+  },
+  {
+    headerName: 'Sale',
+    field: 'limit_disc_per',
+    width: 50,
+    headerClass: 'center-header',
+    cellClass: 'right-cell',
+    sortable: false,
+    filter: false,
+    editable: false,
+    valueFormatter: (params) => {
+      return params.value ? Number(params.value).toFixed(3) : '';
+    }
+  },
+  {
+    headerName: 'Asking',
+    field: 'our_net_rate',
+    width: 70,
+    headerClass: 'center-header',
+    cellClass: 'right-cell',
+    sortable: false,
+    filter: false,
+    editable: false,
+    valueFormatter: (params) => {
+      return params.value ? Number(params.value).toFixed(2) : '';
+    }
+  },
+  {
+    headerName: 'Sale',
+    field: 'limit_rate',
+    width: 70,
+    headerClass: 'center-header',
+    cellClass: 'right-cell',
+    sortable: false,
+    filter: false,
+    editable: false,
+    valueFormatter: (params) => {
+      return params.value ? Number(params.value).toFixed(2) : '';
+    }
+  },
+  {
+    headerName: 'Rate',
+    field: 'net_rate',
+    width: 70,
+    headerClass: 'center-header',
+    cellClass: 'right-cell',
+    sortable: false,
+    filter: false,
+    editable: false,
+    valueFormatter: (params) => {
+      return params.value ? Number(params.value).toFixed(2) : '';
+    }
+  },
+  {
+    headerName: 'Value',
+    field: 'net_value',
+    width: 70,
+    headerClass: 'center-header',
+    cellClass: 'right-cell',
+    sortable: false,
+    filter: false,
+    editable: false,
+    valueFormatter: (params) => {
+      return params.value ? Number(params.value).toFixed(2) : '';
+    }
+  },
+  {
+    headerName: 'Length',
+    field: 'length',
+    width: 65,
+    headerClass: 'center-header',
+    cellClass: 'center-cell',
+    sortable: false,
+    filter: false,
+    editable: false,
+    valueFormatter: (params) => {
+      return params.value ? Number(params.value).toFixed(2) : '';
+    }
+  },
+  {
+    headerName: 'Width',
+    field: 'width',
+    width: 65,
+    headerClass: 'center-header',
+    cellClass: 'center-cell',
+    sortable: false,
+    filter: false,
+    editable: false,
+    valueFormatter: (params) => {
+      return params.value ? Number(params.value).toFixed(2) : '';
+    }
+  },
+  {
+    headerName: 'Depth',
+    field: 'depth',
+    width: 65,
+    headerClass: 'center-header',
+    cellClass: 'center-cell',
+    sortable: false,
+    filter: false,
+    editable: false,
+    valueFormatter: (params) => {
+      return params.value ? Number(params.value).toFixed(2) : '';
+    }
+  },
+  {
+    headerName: 'Depth %',
+    field: 'depth_per',
+    width: 75,
+    headerClass: 'center-header',
+    cellClass: 'center-cell',
+    sortable: false,
+    filter: false,
+    editable: false,
+    valueFormatter: (params) => {
+      return params.value ? Number(params.value).toFixed(2) : '';
+    }
+  },
+  {
+    headerName: 'Table %',
+    field: 'table_per',
+    width: 75,
+    headerClass: 'center-header',
+    cellClass: 'center-cell',
+    sortable: false,
+    filter: false,
+    editable: false,
+    valueFormatter: (params) => {
+      return params.value ? Number(params.value).toFixed(2) : '';
+    }
+  },
+  {
+    headerName: 'C/A',
+    field: 'crown_angle',
+    width: 50,
+    headerClass: 'center-header',
+    cellClass: 'center-cell',
+    sortable: false,
+    filter: false,
+    editable: false,
+    valueFormatter: (params) => {
+      return params.value ? Number(params.value).toFixed(2) : '';
+    }
+  },
+  {
+    headerName: 'C/H',
+    field: 'crown_height',
+    width: 50,
+    headerClass: 'center-header',
+    cellClass: 'center-cell',
+    sortable: false,
+    filter: false,
+    editable: false,
+    valueFormatter: (params) => {
+      return params.value ? Number(params.value).toFixed(2) : '';
+    }
+  },
+  {
+    headerName: 'P/A',
+    field: 'pavillion_angle',
+    width: 50,
+    headerClass: 'center-header',
+    cellClass: 'center-cell',
+    sortable: false,
+    filter: false,
+    editable: false,
+    valueFormatter: (params) => {
+      return params.value ? Number(params.value).toFixed(2) : '';
+    }
+  },
+  {
+    headerName: 'P/H',
+    field: 'pavillion_height',
+    width: 50,
+    headerClass: 'center-header',
+    cellClass: 'center-cell',
+    sortable: false,
+    filter: false,
+    editable: false,
+    valueFormatter: (params) => {
+      return params.value ? Number(params.value).toFixed(2) : '';
+    }
+  },
+  {
+    headerName: 'Girdle',
+    field: 'girdle',
+    width: 190,
+    headerClass: 'center-header',
+    cellClass: 'center-cell',
+    sortable: false,
+    filter: false,
+    editable: false
+  },
+  {
+    headerName: 'Girdle %',
+    field: 'girdle_per',
+    width: 75,
+    headerClass: 'center-header',
+    cellClass: 'center-cell',
+    sortable: false,
+    filter: false,
+    editable: false,
+    valueFormatter: (params) => {
+      return params.value ? Number(params.value).toFixed(2) : '';
+    }
+  },
+  {
+    headerName: 'Star',
+    field: 'star',
+    width: 50,
+    headerClass: 'center-header',
+    cellClass: 'center-cell',
+    sortable: false,
+    filter: false,
+    editable: false,
+    valueFormatter: (params) => {
+      return params.value ? Number(params.value).toFixed(2) : '';
+    }
+  },
+  {
+    headerName: 'Lower',
+    field: 'lower',
+    width: 60,
+    headerClass: 'center-header',
+    cellClass: 'center-cell',
+    sortable: false,
+    filter: false,
+    editable: false,
+    valueFormatter: (params) => {
+      return params.value ? Number(params.value).toFixed(2) : '';
+    }
+  },
+  {
+    headerName: 'Key To Symbols',
+    field: 'key_to_symbols',
+    width: 250,
+    cellClass: 'left-cell',
+    sortable: false,
+    filter: false,
+    editable: false
+  },
+  {
+    headerName: 'Report Comments',
+    field: 'report_comments',
+    width: 250,
+    cellClass: 'left-cell',
+    sortable: false,
+    filter: false,
+    editable: false
+  },
+  {
+    headerName: 'Comments 1',
+    field: 'sp_comments_1',
+    width: 200,
+    cellClass: 'left-cell',
+    sortable: false,
+    filter: false,
+    editable: false
+  },
+  {
+    headerName: 'Comments 2',
+    field: 'sp_comments_2',
+    width: 200,
+    cellClass: 'left-cell',
+    sortable: false,
+    filter: false,
+    editable: false
+  },
+  {
+    headerName: 'Comments 3',
+    field: 'sp_comments_3',
+    width: 200,
+    cellClass: 'left-cell',
+    sortable: false,
+    filter: false,
+    editable: false
+  },
+  {
+    headerName: 'Shade',
+    field: 'shade',
+    width: 80,
+    headerClass: 'center-header',
+    cellClass: 'center-cell',
+    sortable: false,
+    filter: false,
+    editable: false
+  },
+  {
+    headerName: 'EC',
+    field: 'eye_clean',
+    width: 80,
+    headerClass: 'center-header',
+    cellClass: 'center-cell',
+    sortable: false,
+    filter: false,
+    editable: false
+  },
+  {
+    headerName: 'Certificate Date',
+    field: 'report_date',
+    width: 120,
+    headerClass: 'center-header',
+    cellClass: 'center-cell',
+    sortable: false,
+    filter: false,
+    editable: false,
+    valueFormatter: (params) => {
+      return params.value ? dayjs(params.value).format('DD-MM-YYYY') : '';
+    }
+  },
+  {
+    headerName: 'Disc %',
+    field: 'owner_inw_disc_per',
+    width: 80,
+    headerClass: 'center-header',
+    cellClass: 'right-cell',
+    sortable: false,
+    filter: false,
+    editable: false,
+    valueFormatter: (params) => {
+      return params.value ? Number(params.value).toFixed(3) : '';
+    }
+  },
+  {
+    headerName: 'Net Rate',
+    field: 'owner_inw_net_rate',
+    width: 80,
+    headerClass: 'center-header',
+    cellClass: 'right-cell',
+    sortable: false,
+    filter: false,
+    editable: false,
+    valueFormatter: (params) => {
+      return params.value ? Number(params.value).toFixed(2) : '';
+    }
+  },
+  {
+    headerName: 'Net Value',
+    field: 'owner_inw_net_value',
+    width: 80,
+    headerClass: 'center-header',
+    cellClass: 'right-cell',
+    sortable: false,
+    filter: false,
+    editable: false,
+    valueFormatter: (params) => {
+      return params.value ? Number(params.value).toFixed(2) : '';
+    }
+  },
+  {
+    headerName: 'Asking',
+    field: 'our_disc_code',
+    width: 70,
+    headerClass: 'center-header',
+    cellClass: 'center-cell',
+    sortable: false,
+    filter: false,
+    editable: false
+  },
+  {
+    headerName: 'Sale',
+    field: 'limit_disc_code',
+    width: 60,
+    headerClass: 'center-header',
+    cellClass: 'center-cell',
+    sortable: false,
+    filter: false,
+    editable: false
+  },
+  {
+    headerName: 'Best Disc',
+    field: 'best_offer_disc',
+    width: 80,
+    headerClass: 'center-header',
+    cellClass: 'center-cell',
+    sortable: false,
+    filter: false,
+    editable: false,
+    valueFormatter: (params) => {
+      return params.value ? Number(params.value).toFixed(3) : '';
+    }
+  },
+  {
+    headerName: 'Last Disc',
+    field: 'last_offer_disc',
+    width: 80,
+    headerClass: 'center-header',
+    cellClass: 'center-cell',
+    sortable: false,
+    filter: false,
+    editable: false,
+    valueFormatter: (params) => {
+      return params.value ? Number(params.value).toFixed(3) : '';
+    }
+  },
+  {
+    headerName: 'Comments',
+    field: 'comments_1',
+    width: 100,
+    cellClass: 'left-cell',
+    sortable: false,
+    filter: false,
+    editable: false
+  },
+  {
+    headerName: 'Color Desc',
+    field: 'color_desc',
+    width: 200,
+    cellClass: 'left-cell',
+    sortable: false,
+    filter: false,
+    editable: false
+  },
+  {
+    headerName: 'Fancy Color',
+    field: 'fancy_color',
+    width: 100,
+    cellClass: 'left-cell',
+    sortable: false,
+    filter: false,
+    editable: false
+  },
+  {
+    headerName: 'Intensity',
+    field: 'intensity',
+    width: 100,
+    cellClass: 'left-cell',
+    sortable: false,
+    filter: false,
+    editable: false
+  },
+  {
+    headerName: 'Overtone',
+    field: 'overtone',
+    width: 100,
+    cellClass: 'left-cell',
+    sortable: false,
+    filter: false,
+    editable: false
+  },
+  {
+    headerName: 'Ref No',
+    field: 'ref_no',
+    width: 100,
+    headerClass: 'center-header',
+    cellClass: 'center-cell',
+    sortable: false,
+    filter: false,
+    editable: false
+  },
+  {
+    headerName: 'Exclusive',
+    field: 'exclusive',
+    width: 80,
+    headerClass: 'center-header',
+    cellClass: 'center-cell',
+    sortable: false,
+    filter: false,
+    editable: false
+  },
+  {
+    headerName: 'Country List',
+    field: 'pref_country_list',
+    width: 150,
+    headerClass: 'center-header',
+    cellClass: 'center-cell',
+    sortable: false,
+    filter: false,
+    editable: false
+  },
+  {
+    headerName: 'Prefix',
+    field: 'prefix',
+    width: 100,
+    headerClass: 'center-header',
+    cellClass: 'center-cell',
+    sortable: false,
+    filter: false,
+    editable: false
+  },
+  {
+    headerName: 'Digital Cert',
+    field: 'digital_cert',
+    width: 90,
+    headerClass: 'center-header',
+    cellClass: 'center-cell',
+    sortable: false,
+    filter: false,
+    editable: false
+  },
+  {
+    headerName: 'Value',
+    field: 'value',
+    width: 100,
+    headerClass: 'center-header',
+    cellClass: 'center-cell',
+    sortable: false,
+    filter: false,
+    editable: false
+  },
+  {
+    headerName: 'Comments',
+    field: 'seller_comments',
+    width: 200,
+    cellClass: 'left-cell',
+    sortable: false,
+    filter: false,
+    editable: false
+  },
+  {
+    headerName: 'Is Check',
+    field: 'is_cvd_check',
+    width: 80,
+    headerClass: 'center-header',
+    cellClass: 'center-cell',
+    cellRenderer: 'agCheckboxCellRenderer',
+    sortable: false,
+    filter: false,
+    editable: false
+  },
+  {
+    headerName: 'Date',
+    field: 'cvd_check',
+    width: 80,
+    headerClass: 'center-header',
+    cellClass: 'center-cell',
+    sortable: false,
+    filter: false,
+    editable: false,
+    valueFormatter: (params) => {
+      return params.value ? dayjs(params.value).format('DD-MM-YYYY') : '';
+    }
+  },
+  {
+    headerName: 'Is Check',
+    field: 'is_certificate_check',
+    width: 80,
+    headerClass: 'center-header',
+    cellClass: 'center-cell',
+    cellRenderer: 'agCheckboxCellRenderer',
+    sortable: false,
+    filter: false,
+    editable: false
+  },
+  {
+    headerName: 'Date',
+    field: 'certificate_check',
+    width: 80,
+    headerClass: 'center-header',
+    cellClass: 'center-cell',
+    sortable: false,
+    filter: false,
+    editable: false,
+    valueFormatter: (params) => {
+      return params.value ? dayjs(params.value).format('DD-MM-YYYY') : '';
+    }
+  },
+  {
+    headerName: 'Is Check',
+    field: 'is_inscription_check',
+    width: 80,
+    headerClass: 'center-header',
+    cellClass: 'center-cell',
+    cellRenderer: 'agCheckboxCellRenderer',
+    sortable: false,
+    filter: false,
+    editable: false
+  },
+  {
+    headerName: 'Date',
+    field: 'inscription_check',
+    width: 80,
+    headerClass: 'center-header',
+    cellClass: 'center-cell',
+    sortable: false,
+    filter: false,
+    editable: false,
+    valueFormatter: (params) => {
+      return params.value ? dayjs(params.value).format('DD-MM-YYYY') : '';
+    }
+  },
+  {
+    headerName: 'Origin',
+    field: 'origin',
+    width: 100,
+    headerClass: 'center-header',
+    cellClass: 'center-cell',
+    sortable: false,
+    filter: false,
+    editable: false
+  }
+    ]
+    ,
     []
   );
 
   // 2. Default Column Settings
   const defaultColDef = useMemo<ColDef>(
     () => ({
-      editable: true,
+      editable: false,
       suppressKeyboardEvent: (params: SuppressKeyboardEventParams) => {
         return params.event.key === "Enter";
       },
@@ -149,13 +1041,33 @@ const StockGrid = ({ filters, passProps }: any) => {
         );
 
         const rows = res.data?.results || [];
-        
+
+        if (gridApi && rows.length) {
+          const selectedMap = new Set(
+            (selectedValues || []).map((r: any) => r.vpacket_no)
+          );
+
+          setTimeout(() => {
+            gridApi.forEachNode((node: any) => {
+              if (node.data && selectedMap.has(node.data.vpacket_no)) {
+                node.setSelected(true);
+              }
+            });
+          }, 0);
+        }
+
         let lastRow = -1;
         if (rows.length < PAGE_SIZE) {
           lastRow = (pageNo - 1) * PAGE_SIZE + rows.length;
         }
 
-        if (isPasteFilterRef.current && rows.length && gridApi) {
+        // If data is fetched due to paste filter, select all rows
+        if (
+          isPasteFilterRef.current &&
+          getPastedValues() &&
+          rows.length &&
+          gridApi
+        ) {
           setTimeout(() => {
             gridApi.forEachNode((node: any) => {
               if (node.data) {
@@ -211,6 +1123,7 @@ const StockGrid = ({ filters, passProps }: any) => {
   // Separate useEffect for filters only
   useEffect(() => {
     if (gridApi && Object.keys(filters || {}).length > 0) {
+      isFilterChangeRef.current = true;
       // Clear cache
       setGridData({});
 
@@ -229,7 +1142,7 @@ const StockGrid = ({ filters, passProps }: any) => {
     }
   }, [gridApi, JSON.stringify(filters)]);
 
-  // INFINITE SCROLL - FIXED
+  // INFINITE SCROLL - onGridReady
   const onGridReady = useCallback(
     (params: GridReadyEvent) => {
       setGridApi(params.api);
@@ -259,11 +1172,61 @@ const StockGrid = ({ filters, passProps }: any) => {
 
   // Handle row selection changes
   const onSelectionChanged = useCallback(() => {
-    if (gridApi) {
-      const selectedRows = gridApi.getSelectedRows();
-      passProps(selectedRows);
-    }
+    if (!gridApi) return;
+
+    const selectedRows = gridApi.getSelectedRows();
+
+    passProps((prev: any[]) => {
+      const map = new Map<string, any>();
+
+      // 1️⃣ pehle bucket ke saare items rakho (IMPORTANT)
+      prev.forEach((r) => {
+        map.set(r.vpacket_no, r);
+      });
+
+      // 2️⃣ jo ab selected hain → add / update
+      selectedRows.forEach((r: any) => {
+        map.set(r.vpacket_no, r);
+      });
+
+      // 3️⃣ ❌ REMOVE sirf wahi karo jo user ne MANUALLY uncheck kiya
+      // (AG Grid uncheck = selectedRows me nahi AND row was visible)
+      const visibleIds = new Set<string>();
+      gridApi.forEachNodeAfterFilterAndSort((node: any) => {
+        if (node.data) visibleIds.add(node.data.vpacket_no);
+      });
+
+      visibleIds.forEach((id) => {
+        const stillSelected = selectedRows.some(
+          (r: any) => r.vpacket_no === id
+        );
+        if (!stillSelected) {
+          map.delete(id);
+        }
+      });
+
+      return Array.from(map.values());
+    });
   }, [gridApi, passProps]);
+
+  //we are using this to track uncheck events
+  const onRowSelected = useCallback(
+    (event: any) => {
+      // sirf user checkbox click kare tab
+      if (event.source !== "checkboxSelected") return;
+
+      // agar unchecked hua
+      if (!event.node.isSelected()) {
+        const packetNo = event.node.data?.vpacket_no;
+        if (!packetNo) return;
+
+        passProps((prev: any[]) =>
+          prev.filter((r) => r.vpacket_no !== packetNo)
+        );
+      }
+    },
+    [passProps]
+  );
 
   // Parse pasted text into packet numbers
   const parsePacketNumbers = (text: string): string[] => {
@@ -285,7 +1248,7 @@ const StockGrid = ({ filters, passProps }: any) => {
     return `vpacket_no in (${quotedValues.join(",")})`;
   };
 
-  //HANDLE PASTE EVENT
+  //HANDLE PASTE EVENT BELOW PASTED VALUES KA FIQQ BAN RAHA HAI
   const handlePaste = (text: string) => {
     if (!text.trim()) return;
 
@@ -299,15 +1262,18 @@ const StockGrid = ({ filters, passProps }: any) => {
     const fixq = buildPacketFixQ(packetNos);
     isPasteFilterRef.current = true;
     setPastedValues(fixq);
-    // alert(`Filter applied for ${packetNos.length} packet numbers`);
   };
 
   // CLEAR PASTED VALUES AND REFRESH GRID
   const clearPastedValues = useCallback(() => {
     setPastedValues(null);
     isPasteFilterRef.current = false;
-    setGridKey((prev) => prev + 1);
-  }, [setPastedValues]);
+
+    if (gridApi) {
+      gridApi.deselectAll();
+      gridApi.refreshInfiniteCache();
+    }
+  }, [setPastedValues, gridApi]);
 
   return (
     <div style={{ position: "relative" }}>
@@ -325,6 +1291,7 @@ const StockGrid = ({ filters, passProps }: any) => {
             onGridReady={onGridReady}
             rowSelection={rowSelection}
             onSelectionChanged={onSelectionChanged}
+            onRowSelected={onRowSelected}
             headerHeight={22}
             rowHeight={20}
             // theme="legacy"

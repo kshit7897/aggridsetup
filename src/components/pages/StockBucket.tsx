@@ -1,8 +1,9 @@
 import { AgGridReact } from "ag-grid-react";
 import dayjs from "dayjs";
 import { useMemo } from "react";
+import { CommonCalcu } from "../common/calculate/CommonCalcu";
 
-const StockBucket = ({ selectedValues }: any) => {
+const StockBucket = ({ selectedValues,onRowRecalc }: any) => {
 
   // const columnDefs = useMemo(() => [
   //   { headerName: "Shape", field: "shape.name", width: 120 },
@@ -288,84 +289,99 @@ const StockBucket = ({ selectedValues }: any) => {
       return params.value ? Number(params.value).toFixed(2) : '';
     }
   },
-  {
-    headerName: 'Asking',
-    field: 'our_disc_per',
-    width: 70,
-    headerClass: 'center-header',
-    cellClass: 'right-cell',
-    sortable: false,
-    filter: false,
-    editable: false,
-    valueFormatter: (params: { value: any; }) => {
-      return params.value ? Number(params.value).toFixed(3) : '';
-    }
-  },
-  {
-    headerName: 'Sale',
-    field: 'limit_disc_per',
-    width: 50,
-    headerClass: 'center-header',
-    cellClass: 'right-cell',
-    sortable: false,
-    filter: false,
-    editable: false,
-    valueFormatter: (params: { value: any; }) => {
-      return params.value ? Number(params.value).toFixed(3) : '';
-    }
-  },
-  {
-    headerName: 'Asking',
-    field: 'our_net_rate',
-    width: 70,
-    headerClass: 'center-header',
-    cellClass: 'right-cell',
-    sortable: false,
-    filter: false,
-    editable: false,
-    valueFormatter: (params: { value: any; }) => {
-      return params.value ? Number(params.value).toFixed(2) : '';
-    }
-  },
-  {
-    headerName: 'Sale',
-    field: 'limit_rate',
-    width: 70,
-    headerClass: 'center-header',
-    cellClass: 'right-cell',
-    sortable: false,
-    filter: false,
-    editable: false,
-    valueFormatter: (params: { value: any; }) => {
-      return params.value ? Number(params.value).toFixed(2) : '';
-    }
-  },
-  {
-    headerName: 'Rate',
-    field: 'net_rate',
-    width: 70,
-    headerClass: 'center-header',
-    cellClass: 'right-cell',
-    sortable: false,
-    filter: false,
-    editable: false,
-    valueFormatter: (params: { value: any; }) => {
-      return params.value ? Number(params.value).toFixed(2) : '';
-    }
-  },
-  {
-    headerName: 'Value',
-    field: 'net_value',
-    width: 70,
-    headerClass: 'center-header',
-    cellClass: 'right-cell',
-    sortable: false,
-    filter: false,
-    editable: false,
-    valueFormatter: (params: { value: any; }) => {
-      return params.value ? Number(params.value).toFixed(2) : '';
-    }
-  },
+   {
+        headerName: "our Asking",
+        field: "our_disc_per",
+        width: 100,
+        headerClass: "center-header",
+        cellClass: "right-cell",
+        sortable: false,
+        filter: false,
+        editable: false,
+        valueFormatter: (params) => {
+          return params.value ? Number(params.value).toFixed(3) : "";
+        },
+      },
+      {
+        headerName: "Sale",
+        field: "limit_disc_per",
+        width: 50,
+        headerClass: "center-header",
+        cellClass: "right-cell",
+        sortable: false,
+        filter: false,
+        editable: false,
+        valueFormatter: (params) => {
+          return params.value ? Number(params.value).toFixed(3) : "";
+        },
+      },
+      
+      {
+        // headerName: "Asking",
+        headerName: "Our Rate",
+        field: "our_net_rate",
+        width: 100,
+        headerClass: "center-header",
+        cellClass: "right-cell",
+        sortable: false,
+        filter: false,
+        editable: false,
+        valueFormatter: (params) => {
+          return params.value ? Number(params.value).toFixed(2) : "";
+        },
+      },
+      {
+        headerName: "Sale",
+        field: "limit_rate",
+        width: 70,
+        headerClass: "center-header",
+        cellClass: "right-cell",
+        sortable: false,
+        filter: false,
+        editable: false,
+        valueFormatter: (params) => {
+          return params.value ? Number(params.value).toFixed(2) : "";
+        },
+      },
+      {
+        headerName: "Disc %",
+        field: "disc_per",
+        width: 100,
+        headerClass: "center-header",
+        cellClass: "right-cell",
+        sortable: false,
+        filter: false,
+        editable: true,
+        valueFormatter: (params) => {
+          return params.value ? Number(params.value).toFixed(2) : "";
+        },
+      },
+      {
+        headerName: "Net Rate",
+        field: "net_rate",
+        width: 100,
+        headerClass: "center-header",
+        cellClass: "right-cell",
+        sortable: false,
+        filter: false,
+        editable: true,
+        valueFormatter: (params) => {
+          return params.value ? Number(params.value).toFixed(2) : "";
+        },
+      },
+      {
+        headerName: "Net Value",
+        field: "net_value",
+        width: 100,
+        headerClass: "center-header",
+        cellClass: "right-cell",
+        sortable: false,
+        filter: false,
+        editable: false,
+        valueFormatter: (params) => {
+          return params.value ? Number(params.value).toFixed(2) : "";
+        },
+      },
   {
     headerName: 'Length',
     field: 'length',
@@ -894,12 +910,47 @@ const StockBucket = ({ selectedValues }: any) => {
   ], []);
 
 
+ const onCellValueChanged = (params: any) => {
+  const { data, colDef, newValue, oldValue } = params;
+
+  if (Number(newValue) === Number(oldValue)) return;
+  
+  if (!data || newValue == null) return;
+
+  const rate = Number(data.rate || 0);
+  const wgt = Number(data.wgt || 0);
+
+  let updatedRow = { ...data };
+
+  // 👉 Discount edited
+  if (colDef.field === "disc_per") {
+    updatedRow = {
+      ...data,
+      ...CommonCalcu(rate, wgt, Number(newValue), "DISCOUNT"),
+    };
+  }
+
+  // 👉 Net rate edited
+  if (colDef.field === "our_net_rate" || colDef.field === "net_rate") {
+    updatedRow = {
+      ...data,
+      ...CommonCalcu(rate, wgt, Number(newValue), "NET_RATE"),
+    };
+  }
+
+  onRowRecalc(updatedRow);
+};
+
+
+
+
   return (
     <div className="ag-theme-alpine" style={{ height: 360 }}>
       <AgGridReact
         rowData={selectedValues}
         columnDefs={columnDefs}
         rowSelection="multiple"
+        onCellValueChanged={onCellValueChanged}
         headerHeight={22}
         rowHeight={20}
       />
